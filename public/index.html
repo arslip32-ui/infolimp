@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Рейтинг учеников · Codeforces</title>
+<style>
+:root{--bg:#f4f5f9;--card:#fff;--tx:#161a2b;--mu:#6b7190;--bd:#e3e5ef;--ac:#5b5bf0;--ok:#16a34a;--warn:#d97706}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1117;--card:#181b25;--tx:#e8eaf3;--mu:#8e94b0;--bd:#2a2e3d;--ac:#8b8bff;--ok:#4ade80;--warn:#fbbf24}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:980px;margin:0 auto;padding:20px 14px 60px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 10px}
+.mu{color:var(--mu);font-size:13px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+button,select,input{font:inherit;color:var(--tx)}
+.tab,.btn{border:1px solid var(--bd);background:var(--card);border-radius:10px;padding:8px 14px;cursor:pointer}
+.tab.on,.btn.pr{background:var(--ac);border-color:var(--ac);color:#fff}
+.btn:hover,.tab:hover{filter:brightness(.96)}
+input,select{border:1px solid var(--bd);background:var(--bg);border-radius:10px;padding:8px 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{font-size:12px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+tr.me{background:color-mix(in srgb,var(--ac) 10%,transparent)}
+.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;min-width:90px}
+.bar i{display:block;height:100%;background:var(--ac);border-radius:6px}
+.bar.ok i{background:var(--ok)}
+.hd{font-weight:700;cursor:pointer}
+.tier{display:grid;grid-template-columns:90px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)}
+.tier:last-child{border:0}
+.st{color:#f5b301;letter-spacing:1px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;background:var(--bg);border:1px solid var(--bd);color:var(--mu);margin:2px 4px 0 0}
+.big{font-size:28px;font-weight:700}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.stat{padding:14px;border:1px solid var(--bd);border-radius:12px}
+.err{color:#dc2626;font-size:13px}
+.x{background:none;border:0;color:var(--mu);cursor:pointer;font-size:16px}
+a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}
+.pb{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)}
+@media(max-width:560px){.tier{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="w">
+<header>
+  <div><h1>🏆 Рейтинг учеников</h1><div class="mu" id="dl"></div></div>
+  <div class="row"><button class="btn" id="share">🔗 Скопировать ссылку на сайт</button><button class="btn" id="rf">↻ Обновить</button></div>
+</header>
+
+<div class="card">
+  <h2>Добавить себя</h2>
+  <div class="row">
+    <input id="hin" placeholder="Ник на Codeforces" autocapitalize="off" spellcheck="false">
+    <select id="gin"><option>7</option><option>8</option><option selected>9</option><option>10</option><option>11</option></select>
+    <button class="btn pr" id="add">Добавить</button>
+  </div>
+  <div class="err" id="msg"></div>
+</div>
+
+<div class="tabs">
+  <button class="tab on" data-t="lb">Таблица</button>
+  <button class="tab" data-t="me">Мой кабинет</button>
+  <button class="tab" data-t="pr">Задачи для меня</button>
+  <button class="tab" data-t="plan">План группы</button>
+  <button class="tab" data-t="aw">Награды</button>
+</div>
+<div id="v"></div>
+<div class="mu" style="margin-top:20px">Данные берутся из открытого API Codeforces. Цели учитываются по текущему рейтингу Codeforces.</div>
+</div>
+
+<script>
+const END=new Date('2027-05-25T23:59:59');
+const Q=(s,p,c)=>({s,p,c,...(typeof s==='number'?{}:{})});
+const T={
+7:[{s:1,t:'Informatics: 1 глава',p:2000,m:'i1'},{s:2,t:'ACMP: 200 задач',p:3000,m:'a2'},{s:3,t:'LI-2: контесты 5–15',p:4000,m:'l3'},{s:4,r:1200,p:6000},{s:5,r:1400,p:10000,c:1}],
+8:[{s:1,r:1300,p:2000},{s:2,r:1400,p:3000},{s:3,r:1600,p:5000},{s:4,r:1750,p:10000,c:1},{s:5,t:'EJOI',p:20000,c:1,m:'ej'}],
+9:[{s:1,r:1600,p:2000},{s:2,r:1750,p:5000},{s:3,r:1900,p:10000,c:1},{s:4,t:'Аль-Хорезми',p:20000,c:1,m:'ak'}],
+10:[{s:1,r:1800,p:2000},{s:2,r:1900,p:5000},{s:3,r:2100,p:10000,c:1}],
+11:[{s:1,r:2400,p:10000,c:1},{s:2,r:2600,p:20000,c:1}]};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lsg=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const lss=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let S=[],act=lsg('active',null),tab='lb';
+const info={},stat={};let probs=null,probErr='';
+// merge students from share link
+let AW={};
+const KEY=()=>{let k=sessionStorage.getItem('k');if(!k){k=prompt('Ключ тренера:')||'';sessionStorage.setItem('k',k)}return k};
+async function api(m,u,b,adm){const r=await fetch(u,{method:m,headers:{'Content-Type':'application/json',...(adm?{'x-key':KEY()}:{})},body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({}));if(!r.ok){if(r.status===403)sessionStorage.removeItem('k');throw new Error(j.error||'Ошибка сервера')}return j}
+async function load(){const d=await api('GET','/api/data');S=d.students||[];AW=d.awards||{}}
+const fail=e=>$('#msg').textContent='Ошибка: '+e.message;
+const rc=r=>r==null?'var(--mu)':r<1200?'#808080':r<1400?'#008000':r<1600?'#03a89e':r<1900?'#2563eb':r<2100?'#a0a':r<2400?'#ff8c00':'#e11';
+async function cf(m,p){const r=await fetch('/api/cf/'+m+'?'+new URLSearchParams(p));const j=await r.json();if(j.status!=='OK')throw new Error(j.comment||'API error');return j.result}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const key=h=>h.toLowerCase();
+const rating=h=>info[key(h)]&&info[key(h)].rating;
+function nextTier(s){const r=rating(s.h)??0;return (T[s.g]||[]).find(t=>t.r&&t.r>r)}
+function daysLeft(){return Math.max(0,Math.ceil((END-new Date())/864e5))}
+async function refresh(){
+ $('#msg').textContent='';try{await load()}catch(e){fail(e)}if(!S.length){draw();return}
+ try{const res=await cf('user.info',{handles:S.map(s=>s.h).join(';')});res.forEach(u=>info[key(u.handle)]=u)}
+ catch(e){for(const s of S){try{const[u]=await cf('user.info',{handles:s.h});info[key(u.handle)]=u}catch(er){info[key(s.h)]={bad:1}}await sleep(350)}}
+ draw();
+ for(const s of S){if(stat[key(s.h)]&&stat[key(s.h)].t>Date.now()-6e5)continue;
+  try{const sub=await cf('user.status',{handle:s.h,from:1,count:5000});const set=new Set();let m30=0;const lim=Date.now()/1e3-30*864e2;
+   sub.forEach(x=>{if(x.verdict==='OK'){const k=x.problem.contestId+x.problem.index;if(!set.has(k)&&x.creationTimeSeconds>lim)m30++;set.add(k)}});
+   stat[key(s.h)]={set,m30,t:Date.now()}}catch(e){}
+  draw();await sleep(350)}
+}
+function draw(){
+ $('#dl').textContent='До 25 мая 2027 осталось '+daysLeft()+' дн.';
+ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+ if(!S.length){$('#v').innerHTML='<div class="card mu">Пока никого нет. Введи свой ник Codeforces выше и нажми «Добавить».</div>';return}
+ if(!act||!S.some(s=>s.h===act))act=S[0].h;
+ ({lb,me,pr,plan,aw})[tab]();
+}
+function lb(){
+ const rows=S.map(s=>({s,r:rating(s.h),u:info[key(s.h)],st:stat[key(s.h)]})).sort((a,b)=>(b.r??-1)-(a.r??-1));
+ $('#v').innerHTML='<div class="card tw"><table><tr><th>#</th><th>Ученик</th><th>Класс</th><th>Рейтинг</th><th>Макс.</th><th>Решено за 30 дн.</th><th>Награды</th><th>Следующая цель</th><th></th></tr>'+
+ rows.map((x,i)=>{const n=nextTier(x.s),r=x.r??0;const bad=x.u&&x.u.bad;
+  const g=n?'<div class="row"><div class="bar" style="width:110px"><i style="width:'+Math.min(100,r/n.r*100)+'%"></i></div><span class="mu">'+n.r+' (ещё +'+(n.r-r)+')</span></div>':'<span class="st">★ все по рейтингу</span>';
+  return '<tr class="'+(x.s.h===act?'me':'')+'"><td>'+(i+1)+'</td><td><span class="hd" data-h="'+esc(x.s.h)+'" style="color:'+rc(x.r)+'">'+esc(x.s.h)+'</span>'+(bad?' <span class="err">не найден</span>':'')+'</td><td>'+x.s.g+'</td><td><b style="color:'+rc(x.r)+'">'+(x.r??'—')+'</b></td><td>'+(x.u&&x.u.maxRating||'—')+'</td><td>'+(x.st?x.st.m30:'…')+'</td><td>🏅 '+(AW[key(x.s.h)]||[]).length+'</td><td>'+g+'</td><td><button class="x" data-del="'+esc(x.s.h)+'" title="Удалить">✕</button></td></tr>'}).join('')+'</table></div>';
+}
+function picker(){return '<div class="card row"><span class="mu">Ученик:</span><select id="who">'+S.map(s=>'<option value="'+esc(s.h)+'"'+(s.h===act?' selected':'')+'>'+esc(s.h)+' · '+s.g+' класс</option>').join('')+'</select></div>'}
+function me(){
+ const s=S.find(x=>x.h===act),r=rating(s.h),n=nextTier(s),dl=daysLeft(),done=lsg('done:'+key(s.h),{});
+ const need=n?n.r-(r??0):0,mo=Math.max(dl/30,.1);
+ let h=picker()+'<div class="g3" style="margin-bottom:14px"><div class="stat"><div class="mu">Рейтинг сейчас</div><div class="big" style="color:'+rc(r)+'">'+(r??'—')+'</div><div class="mu">макс. '+(info[key(s.h)]&&info[key(s.h)].maxRating||'—')+'</div></div>'+
+ '<div class="stat"><div class="mu">До следующей цели</div><div class="big">'+(n?'+'+need:'✓')+'</div><div class="mu">'+(n?'цель '+n.r+' · ≈ +'+Math.ceil(need/mo)+' в месяц':'рейтинговые цели выполнены')+'</div></div>'+
+ '<div class="stat"><div class="mu">Дней до 25 мая</div><div class="big">'+dl+'</div><div class="mu">≈ '+Math.round(dl/7)+' недель</div></div></div>';
+ h+='<div class="card"><h2>Цели для '+s.g+' класса</h2>';
+ T[s.g].forEach(t=>{const ok=t.r?(r??0)>=t.r:!!done[t.m],pct=t.r?Math.min(100,(r??0)/t.r*100):(ok?100:0);
+  h+='<div class="tier"><div class="st">'+'★'.repeat(t.s)+'</div><div><b>'+(t.r?'Рейтинг '+t.r:esc(t.t))+'</b><div class="bar'+(ok?' ok':'')+'" style="margin-top:6px"><i style="width:'+pct+'%"></i></div>'+(t.r&&!ok?'<div class="mu">осталось +'+(t.r-(r??0))+'</div>':'')+'</div><div style="text-align:right">'+
+  (t.m?'<label class="mu"><input type="checkbox" data-m="'+t.m+'"'+(ok?' checked':'')+'> выполнено</label><br>':(ok?'<span style="color:var(--ok)">✓ достигнуто</span><br>':''))+
+  '<span class="mu">'+(t.c?'Сертификат ':'Столовая ')+t.p+' тг</span></div></div>'});
+ $('#v').innerHTML=h+'</div>';
+}
+async function loadProbs(){
+ if(probs||probErr)return;
+ try{const r=await cf('problemset.problems',{});const sc={};r.problemStatistics.forEach(x=>sc[x.contestId+x.index]=x.solvedCount);
+  probs=r.problems.filter(p=>p.rating).map(p=>({...p,k:p.contestId+p.index,n:sc[p.contestId+p.index]||0}))}catch(e){probErr=e.message}
+}
+let off=100,tg='';
+async function pr(){
+ $('#v').innerHTML=picker()+'<div class="card mu">Загружаю задачи…</div>';
+ await loadProbs();if(tab!=='pr')return;
+ const s=S.find(x=>x.h===act),r=rating(s.h)??800,st=stat[key(s.h)],w=off==='w',lo=Math.max(800,Math.round((r+(w?100:off)-100)/100)*100),hi=lo+200;
+ let list=[],wk=[];if(probs){const solved=st?st.set:new Set();wk=w?weakTags(s):[];list=probs.filter(p=>p.rating>=lo&&p.rating<=hi&&!solved.has(p.k)&&(!tg||p.tags.includes(tg))&&(!w||!wk.length||wk.some(x=>p.tags.includes(x[0])))).sort((a,b)=>b.n-a.n).slice(0,15)}
+ const tags=probs?[...new Set(probs.flatMap(p=>p.tags))].sort():[];
+ $('#v').innerHTML=picker()+'<div class="card"><h2>Рекомендуемые задачи</h2><div class="row" style="margin-bottom:8px"><select id="off"><option value="0"'+(off==0?' selected':'')+'>Закрепление (≈ мой рейтинг)</option><option value="100"'+(off==100?' selected':'')+'>Рост (+100…+300)</option><option value="300"'+(off==300?' selected':'')+'>Вызов (+300…+500)</option><option value="w"'+(off==='w'?' selected':'')+'>По моим слабым темам</option></select><select id="tg"><option value="">Все темы</option>'+tags.map(t=>'<option'+(t===tg?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></div>'+
+ '<div class="mu">Сложность '+lo+'–'+hi+(w&&wk.length?' · слабые темы: '+wk.map(x=>esc(x[0])+' ('+x[1]+')').join(', '):'')+(st?' · решённые скрыты':' · список решённых ещё загружается')+'</div>'+
+ (probErr?'<div class="err">Ошибка: '+esc(probErr)+'</div>':'')+
+ list.map(p=>'<div class="pb"><div><a href="https://codeforces.com/problemset/problem/'+p.contestId+'/'+p.index+'" target="_blank" rel="noopener">'+esc(p.contestId+p.index+' · '+p.name)+'</a><div>'+p.tags.slice(0,4).map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div></div><div style="text-align:right"><b>'+p.rating+'</b><div class="mu">решили '+p.n+'</div></div></div>').join('')+
+ (probs&&!list.length?'<div class="mu" style="padding:10px 0">Ничего не найдено — смени сложность или тему.</div>':'')+'</div>';
+}
+const TOP=['dp','greedy','math','graphs','dfs and similar','binary search','sortings','data structures','strings','implementation','constructive algorithms','number theory','two pointers'],ADV=['trees','shortest paths','dsu','bitmasks','combinatorics'];
+function weakTags(s){const st=stat[key(s.h)];if(!probs||!st)return[];const r=rating(s.h)??0,L=r>=1400?TOP.concat(ADV):TOP,c={};L.forEach(t=>c[t]=0);
+ probs.forEach(p=>{if(st.set.has(p.k))p.tags.forEach(t=>{if(t in c)c[t]++})});return L.map(t=>[t,c[t]]).sort((a,b)=>a[1]-b[1]).slice(0,3)}
+const trow=p=>'<div class="pb"><div><a href="https://codeforces.com/problemset/problem/'+p.contestId+'/'+p.index+'" target="_blank" rel="noopener">'+esc(p.contestId+p.index+' · '+p.name)+'</a><div>'+p.tags.slice(0,3).map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div></div><b>'+p.rating+'</b></div>';
+async function plan(){
+ if(!probs)$('#v').innerHTML='<div class="card mu">Подбираю задачи…</div>';
+ await loadProbs();if(tab!=='plan')return;
+ if(probErr){$('#v').innerHTML='<div class="card err">'+esc(probErr)+'</div>';return}
+ $('#v').innerHTML='<div class="card mu">Для каждого ученика: задачи на его уровне по самым слабым темам (решённые не показываются).</div>'+S.map(s=>{
+  const st=stat[key(s.h)];if(!st)return '<div class="card"><b>'+esc(s.h)+'</b> <span class="mu">загружаю историю решений…</span></div>';
+  const r=rating(s.h)??800,lo=Math.max(800,Math.round(r/100)*100),wk=weakTags(s).map(x=>x[0]);
+  const l=probs.filter(p=>p.rating>=lo&&p.rating<=lo+200&&!st.set.has(p.k)&&p.tags.some(t=>wk.includes(t))).sort((a,b)=>b.n-a.n).slice(0,5);
+  return '<div class="card"><div class="row" style="justify-content:space-between"><span class="hd" data-h="'+esc(s.h)+'" style="color:'+rc(rating(s.h))+'">'+esc(s.h)+'</span><span class="mu">'+s.g+' класс · '+(rating(s.h)??'—')+' · слабые темы: '+wk.map(esc).join(', ')+'</span></div>'+l.map(trow).join('')+'</div>'}).join('');
+}
+function aw(){
+ const s=S.find(x=>x.h===act);
+ $('#v').innerHTML=picker()+'<div class="card"><h2>Добавить награду для '+esc(s.h)+'</h2><div class="row"><input id="at" placeholder="Например: диплом II степени, областная олимпиада" style="flex:1;min-width:220px"><input id="ad" type="date"><button class="btn pr" id="aadd">Добавить</button></div></div>'+
+ S.map(x=>{const l=AW[key(x.h)]||[];return '<div class="card"><div class="row" style="justify-content:space-between"><b>'+esc(x.h)+'</b><span class="mu">'+x.g+' класс · 🏅 '+l.length+'</span></div>'+(l.length?l.map((a,i)=>'<div class="pb"><div>🏅 '+esc(a.t)+'</div><div><span class="mu">'+esc(a.d||'')+'</span> <button class="x" data-awdel="'+esc(x.h)+'|'+i+'">✕</button></div></div>').join(''):'<div class="mu">Наград пока нет</div>')+'</div>'}).join('');
+}
+document.addEventListener('click',e=>{
+ const t=e.target;
+ if(t.dataset.t){tab=t.dataset.t;draw()}
+ if(t.id==='aadd'){const v=$('#at').value.trim();if(!v)return;api('POST','/api/awards',{h:act,t:v.slice(0,120),d:$('#ad').value}).then(load).then(draw).catch(fail)}
+ if(t.dataset.awdel&&confirm('Удалить награду?')){const[h,i]=t.dataset.awdel.split('|');api('DELETE','/api/awards/'+encodeURIComponent(h)+'/'+i,null,1).then(load).then(draw).catch(fail)}
+ if(t.dataset.h){act=t.dataset.h;lss('active',act);tab='me';draw()}
+ if(t.dataset.del&&confirm('Удалить '+t.dataset.del+' из списка?')){api('DELETE','/api/students/'+encodeURIComponent(t.dataset.del),null,1).then(load).then(draw).catch(fail)}
+});
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.id==='who'){act=t.value;lss('active',act);draw()}
+ if(t.id==='off'){off=t.value==='w'?'w':+t.value;draw()}
+ if(t.id==='tg'){tg=t.value;draw()}
+ if(t.dataset.m){const k='done:'+key(act),d=lsg(k,{});d[t.dataset.m]=t.checked;lss(k,d);draw()}
+});
+$('#add').onclick=async()=>{
+ const h=$('#hin').value.trim(),g=+$('#gin').value,m=$('#msg');m.textContent='';
+ if(!/^[A-Za-z0-9_.\-]{2,24}$/.test(h)){m.textContent='Проверь ник: латиница, цифры, _ . -';return}
+ if(S.some(s=>key(s.h)===key(h))){m.textContent='Этот ученик уже в списке';return}
+ try{const[u]=await cf('user.info',{handles:h});info[key(u.handle)]=u;await api('POST','/api/students',{h:u.handle,g});await load();act=u.handle;lss('active',act);$('#hin').value='';tab='me';draw();refresh()}
+ catch(e){m.textContent='Ошибка: '+e.message}
+};
+$('#rf').onclick=()=>{Object.keys(stat).forEach(k=>delete stat[k]);refresh()};
+$('#share').onclick=async()=>{
+ const url=location.href.split('#')[0];
+ try{await navigator.clipboard.writeText(url);$('#msg').textContent='';$('#share').textContent='✓ Ссылка скопирована'}catch(e){prompt('Скопируй ссылку:',url)}
+ setTimeout(()=>$('#share').textContent='🔗 Скопировать ссылку на сайт',2000)};
+draw();refresh();
+</script>
+</body>
+</html>
